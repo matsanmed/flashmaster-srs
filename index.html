@@ -1514,8 +1514,16 @@
       <label class="field-label">Algoritmo Ativo</label>
       <select class="select" id="set-algorithm">
         <option value="FSRS">FSRS Moderno (Modelo DSR — Recomendado)</option>
+        <option value="ANKI">Anki (agendador clássico — passo mín. 5 min)</option>
         <option value="SM2">SM-2 Clássico (Padrão Anki + Fuzz ±5% a ±10%)</option>
       </select>
+
+      <div id="set-anki-group" class="hidden">
+        <label class="field-label">Passos de aprendizado (minutos; o 1º passo, ao errar um card novo, é no mínimo 5)</label>
+        <input type="text" class="input" id="set-anki-steps" value="5 10" />
+        <label class="field-label">Passos de reaprendizado após errar uma revisão (minutos)</label>
+        <input type="text" class="input" id="set-anki-relearn" value="10" />
+      </div>
 
       <div id="set-fsrs-group">
         <label class="field-label">Retenção Desejada FSRS (0.75 a 0.97)</label>
@@ -1717,6 +1725,8 @@
 
       let collapsedSet = new Set();
       let studyQueue = [];
+      let learningWait = []; // cards em aprendizado esperando vencer (furam a fila)
+      const LEARN_AHEAD_MS = 20 * 60 * 1000;
       let currentCard = null;
       let isAnswerShown = false;
       let lastCalcLog = "Avalie um cartão para visualizar o cálculo passo a passo.";
@@ -2068,7 +2078,7 @@
       function updateAlgoBadge() {
         const algoTxt = settings.algorithm === "FSRS"
           ? `FSRS ${Math.round((settings.desiredRetention || 0.9) * 100)}%`
-          : "SM-2";
+          : settings.algorithm === "ANKI" ? "Anki" : "SM-2";
         const capTxt = settings.maxIntervalDays > 0 ? `Máx ${settings.maxIntervalDays}d` : "Sem teto";
         const badge = document.getElementById("topbar-algo-badge");
         badge.textContent = `${algoTxt} • ${capTxt}`;
@@ -2190,6 +2200,67 @@
         return { isMinutes: false, state: "review", rawDays: raw, ef: nextEf, logPrefix: `SM-2 -> Fácil: I(${curI}) × EF(${ef.toFixed(2)}) × 1.3 = ${raw.toFixed(1)}d | EF: ${ef.toFixed(2)} + 0.15 = ${nextEf.toFixed(2)}` };
       }
 
+      // ---- Modo Anki (agendador v2 clássico; passo mínimo de 5 min; teto editável) ----
+      function parseSteps(str, fallback, minFirst = 1) {
+        const v = String(str || "").split(/[\s,;]+/).map(Number).filter((n) => n > 0 && isFinite(n)).map((n, i) => Math.max(i === 0 ? minFirst : 1, Math.round(n)));
+        return v.length ? v : fallback;
+      }
+
+      function fmtMinutes(m) {
+        if (m >= 1440) return `${+(m / 1440).toFixed(1)} dia(s)`;
+        if (m >= 60) return `${+(m / 60).toFixed(1)} h`;
+        return `${Math.round(m)} min`;
+      }
+
+      function scheduleAnkiRaw(card, rating) {
+        const now = Date.now();
+        const steps = parseSteps(settings.ankiSteps, [5, 10], 5);
+        const relSteps = parseSteps(settings.ankiRelearn, [10]);
+        const ef = card.ef ?? 2.5;
+        const state = card.state || "new";
+        const lrn = (m, extra) => ({ isMinutes: true, state: "learning", due: now + m * MIN_MS, label: fmtMinutes(m), ...extra });
+
+        if (state === "new" || state === "learning") {
+          const relearn = state === "learning" && !!card.relearn;
+          const list = relearn ? relSteps : steps;
+          const idx = Math.min(card.step || 0, list.length - 1);
+          const base = relearn ? Math.max(1, Math.round(card.interval || 1)) : 0;
+          const tag = relearn ? "Reaprendizado" : "Aprendizado";
+          const own = { ef, relearn, rawDays: base };
+          if (rating === 1) return lrn(list[0], { ...own, step: 0, logPrefix: `Anki (${tag}) -> Novamente: volta ao 1º passo (${fmtMinutes(list[0])})` });
+          if (rating === 2) {
+            const d1 = list[idx], d2 = idx + 1 < list.length ? list[idx + 1] : d1 * 2;
+            const m = Math.round((d1 + Math.max(d1, d2)) / 2);
+            return lrn(m, { ...own, step: idx, logPrefix: `Anki (${tag}) -> Difícil: repete o passo ${idx + 1} (média ${fmtMinutes(m)})` });
+          }
+          if (rating === 3) {
+            if (idx + 1 < list.length) return lrn(list[idx + 1], { ...own, step: idx + 1, logPrefix: `Anki (${tag}) -> Bom: passo ${idx + 2}/${list.length} (${fmtMinutes(list[idx + 1])})` });
+            return { isMinutes: false, state: "review", rawDays: relearn ? base : 1, ef, step: 0, relearn: false, logPrefix: `Anki (${tag}) -> Bom: graduou com ${relearn ? base : 1}d` };
+          }
+          return { isMinutes: false, state: "review", rawDays: relearn ? base + 1 : 4, ef, step: 0, relearn: false, logPrefix: `Anki (${tag}) -> Fácil: graduou com ${relearn ? base + 1 : 4}d` };
+        }
+
+        const ivl = Math.max(1, Math.round(card.interval || card.stability || 1));
+        const delay = Math.max(0, Math.floor((now - (card.due || now)) / DAY_MS));
+        if (rating === 1) {
+          const nextEf = Math.max(1.3, +(ef - 0.20).toFixed(2));
+          return lrn(relSteps[0], { ef: nextEf, step: 0, relearn: true, rawDays: 1, logPrefix: `Anki (Revisão) -> Errou: reaprender em ${fmtMinutes(relSteps[0])}, novo intervalo 1d | EF: ${ef.toFixed(2)} -> ${nextEf.toFixed(2)}` });
+        }
+        const out = { isMinutes: false, state: "review", step: 0, relearn: false };
+        if (rating === 2) {
+          const nextEf = Math.max(1.3, +(ef - 0.15).toFixed(2));
+          const raw = (ivl + Math.floor(delay / 4)) * 1.2;
+          return { ...out, rawDays: raw, ef: nextEf, logPrefix: `Anki -> Difícil: (${ivl}+${Math.floor(delay / 4)}) × 1.2 = ${raw.toFixed(1)}d | EF: ${ef.toFixed(2)} -> ${nextEf.toFixed(2)}` };
+        }
+        if (rating === 3) {
+          const raw = (ivl + Math.floor(delay / 2)) * ef;
+          return { ...out, rawDays: raw, ef, logPrefix: `Anki -> Bom: (${ivl}+${Math.floor(delay / 2)}) × ${ef.toFixed(2)} = ${raw.toFixed(1)}d | EF mantido` };
+        }
+        const nextEf = +(ef + 0.15).toFixed(2);
+        const raw = (ivl + delay) * ef * 1.3;
+        return { ...out, rawDays: raw, ef: nextEf, logPrefix: `Anki -> Fácil: (${ivl}+${delay}) × ${ef.toFixed(2)} × 1.3 = ${raw.toFixed(1)}d | EF: ${ef.toFixed(2)} -> ${nextEf.toFixed(2)}` };
+      }
+
       function scheduleFSRSRaw(card, rating) {
         const now = Date.now();
         const desiredR = settings.desiredRetention || 0.90;
@@ -2237,7 +2308,7 @@
         const now = Date.now();
         const isFsrs = settings.algorithm === "FSRS";
         const raw = {};
-        for (const r of [1, 2, 3, 4]) raw[r] = isFsrs ? scheduleFSRSRaw(card, r) : scheduleSM2Raw(card, r);
+        for (const r of [1, 2, 3, 4]) raw[r] = isFsrs ? scheduleFSRSRaw(card, r) : settings.algorithm === "ANKI" ? scheduleAnkiRaw(card, r) : scheduleSM2Raw(card, r);
 
         if (!raw[2].isMinutes && !raw[3].isMinutes && !raw[4].isMinutes) {
           raw[2].rawDays = Math.max(1, raw[2].rawDays);
@@ -2252,10 +2323,10 @@
         for (const r of [1, 2, 3, 4]) {
           const item = raw[r];
           if (item.isMinutes) {
-            out[r] = { state: item.state, interval: item.rawDays, ef: item.ef, stability: item.stability, difficulty: item.difficulty, due: item.due, label: item.label, log: item.logPrefix };
+            out[r] = { state: item.state, interval: item.rawDays, ef: item.ef, stability: item.stability, difficulty: item.difficulty, due: item.due, label: item.label, log: item.logPrefix, step: item.step, relearn: item.relearn };
           } else {
             const res = applyFuzzAndCap(item.rawDays, useFuzz);
-            out[r] = { state: item.state, interval: res.value, ef: item.ef, stability: item.stability, difficulty: item.difficulty, due: now + res.value * DAY_MS, label: res.label, log: `${item.logPrefix} | ${res.capNote || res.label}` };
+            out[r] = { state: item.state, interval: res.value, ef: item.ef, stability: item.stability, difficulty: item.difficulty, due: now + res.value * DAY_MS, step: item.step, relearn: item.relearn, label: res.label, log: `${item.logPrefix} | ${res.capNote || res.label}` };
           }
         }
         return out;
@@ -2826,7 +2897,7 @@
           }
         }
 
-        const learn = pool.filter((c) => c.state === "learning");
+        const learn = pool.filter((c) => c.state === "learning" && c.due <= now + LEARN_AHEAD_MS);
         const review = pool.filter((c) => c.state === "review" && c.due <= now);
         const fresh = pool.filter((c) => c.state === "new").slice(0, settings.newCardsPerDay || 30);
 
@@ -2842,6 +2913,7 @@
           }
         }
 
+        learningWait = [];
         undoStack = [];
         updateUndoButtons();
         switchView("study");
@@ -2865,10 +2937,19 @@
         row.innerHTML = html;
       }
 
+      function promoteLearning() {
+        learningWait = learningWait.filter((c) => cards.includes(c) && !c.archived);
+        if (!learningWait.length) return;
+        learningWait.sort((a, b) => a.due - b.due);
+        // vencido: fura a fila; fila vazia: antecipa (como o "aprender antes" do Anki)
+        if (learningWait[0].due <= Date.now() || studyQueue.length === 0) studyQueue.unshift(learningWait.shift());
+      }
+
       function showNextStudyCard() {
+        promoteLearning();
         const activeArea = document.getElementById("study-active-area");
         const finishedArea = document.getElementById("study-finished-area");
-        document.getElementById("study-counter").textContent = `${studyQueue.length} restantes`;
+        document.getElementById("study-counter").textContent = `${studyQueue.length + learningWait.length} restantes`;
 
         if (studyQueue.length === 0) {
           activeArea.classList.add("hidden");
@@ -2923,7 +3004,7 @@
           `;
         } else {
           varsEl.innerHTML = `
-            <span class="var-chip">Algoritmo: SM-2</span>
+            <span class="var-chip">Algoritmo: ${settings.algorithm === "ANKI" ? "Anki" : "SM-2"}</span>
             <span class="var-chip">Teto máx.: ${capTxt}</span>
             <span class="var-chip">Estado: ${currentCard.state}</span>
             <span class="var-chip">Intervalo (I): ${currentCard.interval || 0}d</span>
@@ -2934,7 +3015,7 @@
         document.getElementById("inspector-log").textContent = lastCalcLog;
       }
 
-      const UNDO_FIELDS = ["state", "interval", "ef", "stability", "difficulty", "due", "reps", "lapses", "lastReview", "archived"];
+      const UNDO_FIELDS = ["state", "interval", "ef", "stability", "difficulty", "due", "reps", "lapses", "lastReview", "archived", "step", "relearn"];
       let undoStack = [];
       let undoBusy = false;
 
@@ -2945,7 +3026,7 @@
       function pushUndo() {
         const data = {};
         UNDO_FIELDS.forEach((k) => (data[k] = currentCard[k]));
-        undoStack.push({ card: currentCard, data, queue: studyQueue.slice(), shown: isAnswerShown, log: lastCalcLog });
+        undoStack.push({ card: currentCard, data, queue: studyQueue.slice(), wait: learningWait.slice(), shown: isAnswerShown, log: lastCalcLog });
         updateUndoButtons();
       }
 
@@ -2956,6 +3037,7 @@
         Object.assign(step.card, step.data);
         if (cards.includes(step.card)) await dbPut("cards", step.card);
         studyQueue = step.queue.filter((c) => cards.includes(c));
+        learningWait = step.wait.filter((c) => cards.includes(c));
         lastCalcLog = step.log;
         updateTopbarBadges();
         showNextStudyCard();
@@ -2988,6 +3070,8 @@
           state: res.state,
           interval: res.interval,
           ef: res.ef ?? currentCard.ef ?? 2.5,
+          step: res.step ?? 0,
+          relearn: !!res.relearn,
           stability: res.stability ?? currentCard.stability ?? 0,
           difficulty: res.difficulty ?? currentCard.difficulty ?? 5.0,
           due: res.due,
@@ -2998,7 +3082,7 @@
 
         await dbPut("cards", currentCard);
         studyQueue.shift();
-        if (rating === 1) studyQueue.push(currentCard);
+        if (currentCard.state === "learning" && currentCard.due - Date.now() <= LEARN_AHEAD_MS) learningWait.push(currentCard);
         showNextStudyCard();
       }
 
@@ -4278,6 +4362,9 @@
           document.getElementById("set-shuffle-queue").checked = settings.shuffleQueue !== false;
           syncMaxPresetPills(settings.maxIntervalDays ?? 90);
           document.getElementById("set-fsrs-group").classList.toggle("hidden", settings.algorithm !== "FSRS");
+          document.getElementById("set-anki-group").classList.toggle("hidden", settings.algorithm !== "ANKI");
+          document.getElementById("set-anki-steps").value = settings.ankiSteps || "5 10";
+          document.getElementById("set-anki-relearn").value = settings.ankiRelearn || "10";
           document.getElementById("modal-settings").classList.remove("hidden");
         });
         document.getElementById("topbar-algo-badge").addEventListener("click", (e) => {
@@ -4286,6 +4373,7 @@
         });
         document.getElementById("set-algorithm").addEventListener("change", (e) => {
           document.getElementById("set-fsrs-group").classList.toggle("hidden", e.target.value !== "FSRS");
+          document.getElementById("set-anki-group").classList.toggle("hidden", e.target.value !== "ANKI");
         });
         document.getElementById("set-max-interval").addEventListener("input", (e) => syncMaxPresetPills(e.target.value));
         document.getElementById("set-max-presets").addEventListener("click", (e) => {
@@ -4301,6 +4389,8 @@
           settings.algorithm = document.getElementById("set-algorithm").value;
           settings.desiredRetention = parseFloat(document.getElementById("set-retention").value) || 0.90;
           settings.maxIntervalDays = maxIntervalDays;
+          settings.ankiSteps = parseSteps(document.getElementById("set-anki-steps").value, [5, 10], 5).join(" ");
+          settings.ankiRelearn = parseSteps(document.getElementById("set-anki-relearn").value, [10]).join(" ");
           settings.newCardsPerDay = parseInt(document.getElementById("set-new-limit").value, 10) || 30;
           settings.shuffleQueue = document.getElementById("set-shuffle-queue").checked;
           await dbPut("settings", settings);
@@ -4392,7 +4482,7 @@
           b.onclick = () => {
             const s = JSON.parse(sessionStorage.getItem("fm_session") || "null");
             if (s && s.exp > Date.now()) return syncDrive();
-            sessionStorage.removeItem("fm_session"); location.reload();
+            window.fmRenew ? window.fmRenew(false) : location.reload();
           };
           document.getElementById("btn-open-settings").after(b);
         }
@@ -4403,7 +4493,7 @@
         clearTimeout(syncTimer); syncTimer = null;
         const session = JSON.parse(sessionStorage.getItem("fm_session") || "null");
         if (!session) return;
-        if (session.exp <= Date.now()) return setSyncStatus("⚠️ Entrar de novo");
+        if (session.exp <= Date.now() + 60000) { setSyncStatus("⚠️ Entrar de novo"); window.dispatchEvent(new Event("fm-expired")); return; }
         if (syncing) { syncAgain = true; return; }
         syncing = true;
         try {
@@ -4411,6 +4501,7 @@
           setSyncStatus("☁️ Sincronizando…");
           const call = async (url, opts = {}) => {
             const r = await fetch("https://www.googleapis.com/" + url, { ...opts, headers: { Authorization: "Bearer " + session.token, ...opts.headers } });
+            if (r.status === 401) { sessionStorage.setItem("fm_session", JSON.stringify({ ...session, exp: 0 })); throw new Error("Drive 401"); }
             if (!r.ok) throw new Error("Drive " + r.status);
             return r.json();
           };
@@ -4458,7 +4549,8 @@
           setSyncStatus("☁️ Sincronizado");
         } catch (e) {
           console.error(e);
-          setSyncStatus("⚠️ Falha ao sincronizar (" + e.message + ")");
+          if (e.message === "Drive 401") { setSyncStatus("⚠️ Entrar de novo"); window.dispatchEvent(new Event("fm-expired")); }
+          else setSyncStatus("⚠️ Falha ao sincronizar (" + e.message + ")");
         } finally {
           syncing = false;
           if (syncAgain) { syncAgain = false; scheduleSync(); }
@@ -4513,10 +4605,40 @@
   document.body.append(gate);
   const msg = gate.querySelector("p"), btn = gate.querySelector("button");
 
+  let client = null, unlocked = false, email = "", renewTimer = null, banner = null;
+
+  function showBanner(on) {
+    if (on && !banner) {
+      banner = document.createElement("button");
+      banner.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:10001;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;border:0;background:#dc2626;color:#fff;font:600 14px system-ui;cursor:pointer";
+      banner.textContent = "⚠️ Sessão expirada — toque aqui para renovar. Seus dados estão salvos neste aparelho.";
+      banner.onclick = () => window.fmRenew(false);
+      document.body.append(banner);
+    } else if (!on && banner) { banner.remove(); banner = null; }
+  }
+
+  window.fmRenew = (silent) => {
+    if (!client) return;
+    try { client.requestAccessToken({ prompt: silent ? "none" : "", login_hint: email }); } catch { showBanner(true); }
+  };
+
+  function armRenew(exp) {
+    clearTimeout(renewTimer);
+    renewTimer = setTimeout(() => window.fmRenew(true), Math.max(5000, exp - Date.now() - 5 * 60 * 1000));
+  }
+
+  window.addEventListener("fm-expired", () => {
+    if (!unlocked) return;
+    showBanner(true);
+    window.fmRenew(true);
+  });
+
   async function unlock(token) {
     const r = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: "Bearer " + token } });
     if (!r.ok) throw new Error("sessão inválida");
     const user = await r.json();
+    unlocked = true;
+    email = user.email || "";
     gate.remove();
     others.forEach((el) => (el.inert = false));
     const out = document.createElement("button");
@@ -4529,7 +4651,7 @@
   }
 
   const saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
-  if (saved && saved.exp > Date.now()) unlock(saved.token).catch(() => sessionStorage.removeItem(KEY));
+  if (saved && saved.exp > Date.now()) unlock(saved.token).then(() => armRenew(saved.exp)).catch(() => sessionStorage.removeItem(KEY));
 
   if (CLIENT_ID.startsWith("SEU_ID")) { msg.textContent = "Falta configurar o ID do cliente OAuth no arquivo."; return; }
 
@@ -4537,10 +4659,18 @@
   gis.src = "https://accounts.google.com/gsi/client";
   gis.onerror = () => (msg.textContent = "Não foi possível carregar o login do Google. Verifique a conexão.");
   gis.onload = () => {
-    const client = google.accounts.oauth2.initTokenClient({
+    client = google.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID,
       scope: "openid email " + DRIVE,
       callback: async (res) => {
+        if (unlocked) {
+          if (res.error || !res.access_token) { showBanner(true); return; }
+          const exp = Date.now() + res.expires_in * 1000;
+          sessionStorage.setItem(KEY, JSON.stringify({ token: res.access_token, exp }));
+          showBanner(false); armRenew(exp);
+          window.dispatchEvent(new Event("fm-login"));
+          return;
+        }
         if (res.error || !google.accounts.oauth2.hasGrantedAllScopes(res, DRIVE)) {
           msg.textContent = "Acesso não liberado. Use uma conta autorizada e marque a permissão do Drive.";
           return;
@@ -4548,9 +4678,10 @@
         try {
           sessionStorage.setItem(KEY, JSON.stringify({ token: res.access_token, exp: Date.now() + res.expires_in * 1000 }));
           await unlock(res.access_token);
+          armRenew(Date.now() + res.expires_in * 1000);
         } catch { msg.textContent = "Falha ao confirmar o login. Tente de novo."; }
       },
-      error_callback: () => (msg.textContent = "Login não concluído. Tente de novo e permita pop-ups.")
+      error_callback: () => { if (unlocked) showBanner(true); else msg.textContent = "Login não concluído. Tente de novo e permita pop-ups."; }
     });
     btn.disabled = false;
     btn.onclick = () => client.requestAccessToken();
@@ -4558,6 +4689,6 @@
   document.head.append(gis);
 })();
 </script>
-<div style="position:fixed;right:8px;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:10000;font-size:10px;opacity:.4;color:var(--text);pointer-events:none">v1.3</div>
+<div style="position:fixed;right:8px;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:10000;font-size:10px;opacity:.4;color:var(--text);pointer-events:none">v1.6</div>
 </body>
 </html>
