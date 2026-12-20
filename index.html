@@ -495,52 +495,6 @@
     .rate-good { border-bottom: 4px solid var(--review-color); }
     .rate-easy { border-bottom: 4px solid var(--easy); }
 
-    /* SRS Inspector */
-    .inspector-box {
-      margin-top: 1.25rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-    .inspector-head {
-      padding: 0.6rem 1rem;
-      background: var(--surface-2);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--muted);
-      user-select: none;
-    }
-    .inspector-body {
-      padding: 0.9rem 1rem;
-      font-size: 0.82rem;
-      display: grid;
-      gap: 0.6rem;
-    }
-    .inspector-vars { display: flex; flex-wrap: wrap; gap: 0.65rem; }
-    .var-chip {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      padding: 0.25rem 0.55rem;
-      border-radius: 6px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.76rem;
-    }
-    .inspector-log {
-      background: var(--surface-2);
-      border-left: 3px solid var(--primary);
-      padding: 0.55rem 0.75rem;
-      border-radius: 4px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.76rem;
-      color: var(--text);
-      white-space: pre-wrap;
-    }
-
     /* Card Browser (3 Columns) */
     .browser-head {
       background: var(--surface);
@@ -979,7 +933,7 @@
     <div class="brand" id="btn-nav-home" title="Voltar aos Baralhos">
       <div class="brand-icon">FM</div>
       <span class="brand-title">FlashMaster SRS</span>
-      <span class="algo-badge" id="topbar-algo-badge">FSRS 90% • Máx 90d</span>
+      <span class="algo-badge" id="topbar-algo-badge">Anki • Máx 90d</span>
     </div>
     <div class="topbar-actions">
       <button class="btn" id="btn-nav-browser">🔍 Navegar</button>
@@ -1066,7 +1020,7 @@
           <button class="btn btn-sm" id="btn-study-archive-card" title="Arquivar este cartão e remover da fila">📦 Arquivar</button>
           <button class="btn btn-sm" id="btn-study-edit-card">✏️ Editar</button>
           <button class="btn btn-sm btn-undo" id="btn-undo" title="Desfazer (Z ou Ctrl+Z)" disabled>↩️ Desfazer</button>
-          <button class="btn btn-sm" id="btn-study-clock" title="Adicionar ou remover o relógio de 3 min deste card">⏱️ Relógio</button>
+          <button class="btn btn-sm" id="btn-study-clock" title="Liga/desliga o timer de 3 min em todos os cards">⏱️ Relógio</button>
           <button class="btn btn-sm" id="btn-focus" title="Modo Foco (tecla F)">🎯 Foco</button>
         </div>
       </div>
@@ -1108,17 +1062,6 @@
           </button>
         </div>
 
-        <!-- Inspetor SRS Recolhível -->
-        <div class="inspector-box">
-          <div class="inspector-head" id="btn-toggle-inspector">
-            <span>🔬 Inspetor SRS (Variáveis e Log do Algoritmo)</span>
-            <span id="inspector-arrow">▾</span>
-          </div>
-          <div class="inspector-body" id="inspector-body">
-            <div class="inspector-vars" id="inspector-vars"></div>
-            <div class="inspector-log" id="inspector-log">Avalie um cartão para visualizar o cálculo passo a passo.</div>
-          </div>
-        </div>
       </div>
 
       <div id="study-finished-area" class="card-panel empty-state hidden">
@@ -1284,7 +1227,6 @@
 
               <label class="field-label">Verso (HTML)</label>
               <textarea class="textarea" id="be-back" rows="4"></textarea>
-              <label style="display:flex;gap:.5rem;align-items:center;margin-top:.6rem"><input type="checkbox" id="be-clock" /> ⏱️ Modo relógio (3 min)</label>
 
               <div style="display:flex;gap:0.45rem;margin-top:0.85rem;flex-wrap:wrap">
                 <button class="btn btn-sm btn-primary" id="btn-be-save" style="flex:1">💾 Salvar</button>
@@ -1459,7 +1401,6 @@
       <label class="field-label">Verso (aceita HTML)</label>
       <textarea class="textarea" id="card-back-input" rows="4" placeholder="Resposta detalhada..."></textarea>
 
-      <label style="display:flex;gap:.5rem;align-items:center;margin-top:.7rem"><input type="checkbox" id="card-clock-input" /> ⏱️ Modo relógio (timer de 3 min ao abrir o card)</label>
 
       <div class="modal-foot">
         <button class="btn" data-close="modal-card">Cancelar</button>
@@ -1523,23 +1464,11 @@
         <h3>⚙️ Configurações de Repetição Espaçada</h3>
         <button class="btn btn-xs btn-ghost" data-close="modal-settings">✕</button>
       </div>
-      <label class="field-label">Algoritmo Ativo</label>
-      <select class="select" id="set-algorithm">
-        <option value="FSRS">FSRS Moderno (Modelo DSR — Recomendado)</option>
-        <option value="ANKI">Anki (agendador clássico — passo mín. 5 min)</option>
-        <option value="SM2">SM-2 Clássico (Padrão Anki + Fuzz ±5% a ±10%)</option>
-      </select>
-
-      <div id="set-anki-group" class="hidden">
+      <div id="set-anki-group">
         <label class="field-label">Passos de aprendizado (minutos; o 1º passo, ao errar um card novo, é no mínimo 5)</label>
         <input type="text" class="input" id="set-anki-steps" value="5 10" />
         <label class="field-label">Passos de reaprendizado após errar uma revisão (minutos)</label>
         <input type="text" class="input" id="set-anki-relearn" value="10" />
-      </div>
-
-      <div id="set-fsrs-group">
-        <label class="field-label">Retenção Desejada FSRS (0.75 a 0.97)</label>
-        <input type="number" class="input" id="set-retention" step="0.01" min="0.75" max="0.97" value="0.90" />
       </div>
 
       <label class="field-label">Intervalo Máximo / Teto (dias — 0 = sem limite)</label>
@@ -1728,12 +1657,11 @@
       let settings = {
         id: "prefs",
         theme: "light",
-        algorithm: "FSRS",
-        desiredRetention: 0.90,
         maxIntervalDays: 90,
         shuffleQueue: true,
         newCardsPerDay: 20,
         newLimitAnki: true,
+        clockMode: false,
         collapsedDecks: []
       };
 
@@ -1758,7 +1686,6 @@
       const LEARN_AHEAD_MS = 20 * 60 * 1000;
       let currentCard = null;
       let isAnswerShown = false;
-      let lastCalcLog = "Avalie um cartão para visualizar o cálculo passo a passo.";
 
       let activePopoverPath = null;
       let pendingResetDeckPath = null;
@@ -1869,13 +1796,13 @@
       }
 
       function updateClockButton() {
-        document.getElementById("btn-study-clock").textContent = currentCard?.clock ? "⏱️ Remover relógio" : "⏱️ Adicionar relógio";
+        document.getElementById("btn-study-clock").textContent = settings.clockMode ? "⏱️ Relógio: ligado" : "⏱️ Relógio: desligado";
       }
 
       function startClock() {
         stopClock();
         updateClockButton();
-        if (!currentCard?.clock || isAnswerShown) return;
+        if (!settings.clockMode || !currentCard || isAnswerShown) return;
         const el = document.getElementById("study-clock");
         clockEnd = Date.now() + CLOCK_SECONDS * 1000;
         el.classList.remove("hidden");
@@ -2173,9 +2100,7 @@
       }
 
       function updateAlgoBadge() {
-        const algoTxt = settings.algorithm === "FSRS"
-          ? `FSRS ${Math.round((settings.desiredRetention || 0.9) * 100)}%`
-          : settings.algorithm === "ANKI" ? "Anki" : "SM-2";
+        const algoTxt = "Anki";
         const capTxt = settings.maxIntervalDays > 0 ? `Máx ${settings.maxIntervalDays}d` : "Sem teto";
         const badge = document.getElementById("topbar-algo-badge");
         badge.textContent = `${algoTxt} • ${capTxt}`;
@@ -2194,31 +2119,8 @@
       }
 
       // ===================================================================
-      // 4. MOTORES DE REPETIÇÃO ESPAÇADA (FSRS-5 + SM-2 + TETO MÁXIMO)
+      // 4. MOTORES DE REPETIÇÃO ESPAÇADA (MODO ANKI + TETO MÁXIMO)
       // ===================================================================
-      const FSRS_W = [
-        0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046,
-        1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315,
-        2.9898, 0.51655, 0.6621
-      ];
-      const FSRS_FACTOR = 19 / 81;
-      const FSRS_DECAY = -0.5;
-
-      function clamp(min, max, val) { return Math.min(max, Math.max(min, val)); }
-
-      function getFsrsElapsedDays(card, now = Date.now()) {
-        if (card.lastReview) return Math.max(0, (now - card.lastReview) / DAY_MS);
-        if (card.state === "review" && (card.interval || card.stability) > 0) {
-          return Math.max(1, card.interval || card.stability);
-        }
-        return 0;
-      }
-
-      function calcFsrsRetrievability(elapsedDays, S) {
-        if (S <= 0) return 1.0;
-        return Math.pow(1 + FSRS_FACTOR * (elapsedDays / S), FSRS_DECAY);
-      }
-
       function applyFuzzAndCap(rawDays, useFuzz = true) {
         const maxIvl = settings.maxIntervalDays > 0 ? settings.maxIntervalDays : 0;
 
@@ -2244,57 +2146,14 @@
           const downVal = minDown + Math.floor(Math.random() * (maxIvl - minDown + 1));
           return {
             value: downVal, capped: true, rawDays, maxIvl,
-            label: `${downVal} dia${downVal > 1 ? "s" : ""}`,
-            capNote: `Bruto: ${rawDays.toFixed(1)}d → Limitado ao teto de ${maxIvl}d (fuzz descendente: ${downVal}d)`
+            label: `${downVal} dia${downVal > 1 ? "s" : ""}`
           };
         }
 
         return {
           value, capped: false, rawDays, fuzzPct,
-          label: `${value} dia${value > 1 ? "s" : ""}`,
-          capNote: `Bruto: ${rawDays.toFixed(1)}d | Fuzz: ${(fuzzPct * 100).toFixed(1)}% → ${value}d`
+          label: `${value} dia${value > 1 ? "s" : ""}`
         };
-      }
-
-      function scheduleSM2Raw(card, rating) {
-        const now = Date.now();
-        const ef = card.ef ?? 2.5;
-        const I = card.interval ?? 0;
-        const state = card.state || "new";
-
-        if (state === "new" || state === "learning") {
-          if (rating === 1) {
-            const nextEf = Math.max(1.3, +(ef - 0.20).toFixed(2));
-            return { isMinutes: true, state: "learning", rawDays: 0, ef: nextEf, due: now + 10 * MIN_MS, label: "10 min", logPrefix: `SM-2 (Aprendizagem) -> Novamente: 10 min | EF: ${ef.toFixed(2)} -> ${nextEf.toFixed(2)}` };
-          }
-          if (rating === 2) {
-            const nextEf = Math.max(1.3, +(ef - 0.15).toFixed(2));
-            return { isMinutes: true, state: "learning", rawDays: 0, ef: nextEf, due: now + 15 * MIN_MS, label: "15 min", logPrefix: `SM-2 (Aprendizagem) -> Difícil: 15 min | EF: ${ef.toFixed(2)} -> ${nextEf.toFixed(2)}` };
-          }
-          if (rating === 3) {
-            return { isMinutes: false, state: "review", rawDays: 1, ef, logPrefix: `SM-2 (Graduação) -> Bom: I = 1d | EF mantido em ${ef.toFixed(2)}` };
-          }
-          const nextEf = +(ef + 0.15).toFixed(2);
-          return { isMinutes: false, state: "review", rawDays: 4, ef: nextEf, logPrefix: `SM-2 (Graduação) -> Fácil: base 4d | EF: ${ef.toFixed(2)} -> ${nextEf.toFixed(2)}` };
-        }
-
-        const curI = Math.max(1, I);
-        if (rating === 1) {
-          const nextEf = Math.max(1.3, +(ef - 0.20).toFixed(2));
-          return { isMinutes: true, state: "learning", rawDays: 1, ef: nextEf, due: now + 10 * MIN_MS, label: "10 min", logPrefix: `SM-2 (Revisão) -> Novamente: resetado (10 min / 1d) | EF: ${ef.toFixed(2)} - 0.20 = ${nextEf.toFixed(2)}` };
-        }
-        if (rating === 2) {
-          const nextEf = Math.max(1.3, +(ef - 0.15).toFixed(2));
-          const raw = Math.max(curI + 1, curI * 1.2);
-          return { isMinutes: false, state: "review", rawDays: raw, ef: nextEf, logPrefix: `SM-2 -> Difícil: I(${curI}) × 1.2 = ${raw.toFixed(1)}d | EF: ${ef.toFixed(2)} - 0.15 = ${nextEf.toFixed(2)}` };
-        }
-        if (rating === 3) {
-          const raw = Math.max(curI + 1, curI * ef);
-          return { isMinutes: false, state: "review", rawDays: raw, ef, logPrefix: `SM-2 -> Bom: I(${curI}) × EF(${ef.toFixed(2)}) = ${raw.toFixed(1)}d | EF mantido` };
-        }
-        const nextEf = +(ef + 0.15).toFixed(2);
-        const raw = Math.max(curI + 2, curI * ef * 1.3);
-        return { isMinutes: false, state: "review", rawDays: raw, ef: nextEf, logPrefix: `SM-2 -> Fácil: I(${curI}) × EF(${ef.toFixed(2)}) × 1.3 = ${raw.toFixed(1)}d | EF: ${ef.toFixed(2)} + 0.15 = ${nextEf.toFixed(2)}` };
       }
 
       // ---- Modo Anki (agendador v2 clássico; passo mínimo de 5 min; teto editável) ----
@@ -2324,88 +2183,44 @@
           const base = relearn ? Math.max(1, Math.round(card.interval || 1)) : 0;
           const tag = relearn ? "Reaprendizado" : "Aprendizado";
           const own = { ef, relearn, rawDays: base };
-          if (rating === 1) return lrn(list[0], { ...own, step: 0, logPrefix: `Anki (${tag}) -> Novamente: volta ao 1º passo (${fmtMinutes(list[0])})` });
+          if (rating === 1) return lrn(list[0], { ...own, step: 0 });
           if (rating === 2) {
             const d1 = list[idx], d2 = idx + 1 < list.length ? list[idx + 1] : d1 * 2;
             const m = Math.round((d1 + Math.max(d1, d2)) / 2);
-            return lrn(m, { ...own, step: idx, logPrefix: `Anki (${tag}) -> Difícil: repete o passo ${idx + 1} (média ${fmtMinutes(m)})` });
+            return lrn(m, { ...own, step: idx });
           }
           if (rating === 3) {
-            if (idx + 1 < list.length) return lrn(list[idx + 1], { ...own, step: idx + 1, logPrefix: `Anki (${tag}) -> Bom: passo ${idx + 2}/${list.length} (${fmtMinutes(list[idx + 1])})` });
-            return { isMinutes: false, state: "review", rawDays: relearn ? base : 1, ef, step: 0, relearn: false, logPrefix: `Anki (${tag}) -> Bom: graduou com ${relearn ? base : 1}d` };
+            if (idx + 1 < list.length) return lrn(list[idx + 1], { ...own, step: idx + 1 });
+            return { isMinutes: false, state: "review", rawDays: relearn ? base : 1, ef, step: 0, relearn: false };
           }
-          return { isMinutes: false, state: "review", rawDays: relearn ? base + 1 : 4, ef, step: 0, relearn: false, logPrefix: `Anki (${tag}) -> Fácil: graduou com ${relearn ? base + 1 : 4}d` };
+          return { isMinutes: false, state: "review", rawDays: relearn ? base + 1 : 4, ef, step: 0, relearn: false };
         }
 
-        const ivl = Math.max(1, Math.round(card.interval || card.stability || 1));
+        const ivl = Math.max(1, Math.round(card.interval || 1));
         const delay = Math.max(0, Math.floor((now - (card.due || now)) / DAY_MS));
         if (rating === 1) {
           const nextEf = Math.max(1.3, +(ef - 0.20).toFixed(2));
-          return lrn(relSteps[0], { ef: nextEf, step: 0, relearn: true, rawDays: 1, logPrefix: `Anki (Revisão) -> Errou: reaprender em ${fmtMinutes(relSteps[0])}, novo intervalo 1d | EF: ${ef.toFixed(2)} -> ${nextEf.toFixed(2)}` });
+          return lrn(relSteps[0], { ef: nextEf, step: 0, relearn: true, rawDays: 1 });
         }
         const out = { isMinutes: false, state: "review", step: 0, relearn: false };
         if (rating === 2) {
           const nextEf = Math.max(1.3, +(ef - 0.15).toFixed(2));
           const raw = (ivl + Math.floor(delay / 4)) * 1.2;
-          return { ...out, rawDays: raw, ef: nextEf, logPrefix: `Anki -> Difícil: (${ivl}+${Math.floor(delay / 4)}) × 1.2 = ${raw.toFixed(1)}d | EF: ${ef.toFixed(2)} -> ${nextEf.toFixed(2)}` };
+          return { ...out, rawDays: raw, ef: nextEf };
         }
         if (rating === 3) {
           const raw = (ivl + Math.floor(delay / 2)) * ef;
-          return { ...out, rawDays: raw, ef, logPrefix: `Anki -> Bom: (${ivl}+${Math.floor(delay / 2)}) × ${ef.toFixed(2)} = ${raw.toFixed(1)}d | EF mantido` };
+          return { ...out, rawDays: raw, ef };
         }
         const nextEf = +(ef + 0.15).toFixed(2);
         const raw = (ivl + delay) * ef * 1.3;
-        return { ...out, rawDays: raw, ef: nextEf, logPrefix: `Anki -> Fácil: (${ivl}+${delay}) × ${ef.toFixed(2)} × 1.3 = ${raw.toFixed(1)}d | EF: ${ef.toFixed(2)} -> ${nextEf.toFixed(2)}` };
-      }
-
-      function scheduleFSRSRaw(card, rating) {
-        const now = Date.now();
-        const desiredR = settings.desiredRetention || 0.90;
-        let S = card.stability || 0;
-        let D = card.difficulty || 5.0;
-        const elapsedDays = getFsrsElapsedDays(card, now);
-        const R = calcFsrsRetrievability(elapsedDays, S);
-        const prevS = S, prevD = D;
-        const isFirst = !card.state || card.state === "new" || S <= 0;
-
-        if (isFirst) {
-          S = FSRS_W[rating - 1];
-          D = clamp(1, 10, +(FSRS_W[4] - Math.exp(FSRS_W[5] * (rating - 1)) + 1).toFixed(2));
-        } else {
-          const dInit4 = clamp(1, 10, FSRS_W[4] - Math.exp(FSRS_W[5] * 3) + 1);
-          D = clamp(1, 10, +(FSRS_W[7] * dInit4 + (1 - FSRS_W[7]) * (D - FSRS_W[6] * (rating - 3))).toFixed(2));
-
-          if (rating === 1) {
-            S = Math.max(0.4, Math.min(S, +(FSRS_W[11] * Math.pow(D, -FSRS_W[12]) * (Math.pow(S + 1, FSRS_W[13]) - 1) * Math.exp(FSRS_W[14] * (1 - R))).toFixed(2)));
-          } else if (elapsedDays < 1) {
-            S = Math.max(0.4, +(S * Math.exp(FSRS_W[17] * (rating - 3 + FSRS_W[18]))).toFixed(2));
-          } else {
-            const hardPenalty = rating === 2 ? FSRS_W[15] : 1;
-            const easyBonus = rating === 4 ? FSRS_W[16] : 1;
-            const sInc = Math.exp(FSRS_W[8]) * (11 - D) * Math.pow(S, -FSRS_W[9]) * (Math.exp(FSRS_W[10] * (1 - R)) - 1) * hardPenalty * easyBonus;
-            S = +(S * (1 + sInc)).toFixed(2);
-          }
-        }
-
-        if (rating === 1) {
-          return {
-            isMinutes: true, state: "learning", rawDays: 1, stability: S, difficulty: D, due: now + 10 * MIN_MS, label: "10 min",
-            logPrefix: `FSRS-5 -> Novamente | R=${(R * 100).toFixed(1)}% (Δt=${elapsedDays.toFixed(1)}d) | S: ${prevS.toFixed(2)} -> ${S.toFixed(2)}d | D: ${prevD.toFixed(2)} -> ${D.toFixed(2)}`
-          };
-        }
-
-        const rawDays = Math.max(1, (S / FSRS_FACTOR) * (Math.pow(desiredR, 1 / FSRS_DECAY) - 1));
-        return {
-          isMinutes: false, state: "review", rawDays, stability: S, difficulty: D,
-          logPrefix: `FSRS-5 (Alvo ${(desiredR * 100).toFixed(0)}%) | R=${(R * 100).toFixed(1)}% (Δt=${elapsedDays.toFixed(1)}d) | S: ${prevS.toFixed(2)} -> ${S.toFixed(2)}d | D: ${prevD.toFixed(2)} -> ${D.toFixed(2)}`
-        };
+        return { ...out, rawDays: raw, ef: nextEf };
       }
 
       function computeAllSchedules(card, useFuzz = false) {
         const now = Date.now();
-        const isFsrs = settings.algorithm === "FSRS";
         const raw = {};
-        for (const r of [1, 2, 3, 4]) raw[r] = isFsrs ? scheduleFSRSRaw(card, r) : settings.algorithm === "ANKI" ? scheduleAnkiRaw(card, r) : scheduleSM2Raw(card, r);
+        for (const r of [1, 2, 3, 4]) raw[r] = scheduleAnkiRaw(card, r);
 
         if (!raw[2].isMinutes && !raw[3].isMinutes && !raw[4].isMinutes) {
           raw[2].rawDays = Math.max(1, raw[2].rawDays);
@@ -2420,10 +2235,10 @@
         for (const r of [1, 2, 3, 4]) {
           const item = raw[r];
           if (item.isMinutes) {
-            out[r] = { state: item.state, interval: item.rawDays, ef: item.ef, stability: item.stability, difficulty: item.difficulty, due: item.due, label: item.label, log: item.logPrefix, step: item.step, relearn: item.relearn };
+            out[r] = { state: item.state, interval: item.rawDays, ef: item.ef, due: item.due, label: item.label, step: item.step, relearn: item.relearn };
           } else {
             const res = applyFuzzAndCap(item.rawDays, useFuzz);
-            out[r] = { state: item.state, interval: res.value, ef: item.ef, stability: item.stability, difficulty: item.difficulty, due: now + res.value * DAY_MS, step: item.step, relearn: item.relearn, label: res.label, log: `${item.logPrefix} | ${res.capNote || res.label}` };
+            out[r] = { state: item.state, interval: res.value, ef: item.ef, due: now + res.value * DAY_MS, step: item.step, relearn: item.relearn, label: res.label };
           }
         }
         return out;
@@ -3080,42 +2895,10 @@
         for (const r of [1, 2, 3, 4]) {
           document.getElementById(`rate-int-${r}`).textContent = previews[r].label;
         }
-        renderInspector();
         startClock();
       }
 
-      function renderInspector() {
-        if (!currentCard) return;
-        const varsEl = document.getElementById("inspector-vars");
-        const capTxt = settings.maxIntervalDays > 0 ? `${settings.maxIntervalDays} dias` : "Sem limite";
-        if (settings.algorithm === "FSRS") {
-          const S = currentCard.stability || 0;
-          const D = currentCard.difficulty || 5.0;
-          const elapsed = getFsrsElapsedDays(currentCard, Date.now());
-          const R = calcFsrsRetrievability(elapsed, S);
-          varsEl.innerHTML = `
-            <span class="var-chip">Algoritmo: FSRS-5</span>
-            <span class="var-chip">Teto máx.: ${capTxt}</span>
-            <span class="var-chip">Estado: ${currentCard.state}</span>
-            <span class="var-chip">S: ${S.toFixed(2)}d</span>
-            <span class="var-chip">D: ${D.toFixed(2)}/10</span>
-            <span class="var-chip">R atual: ${(R * 100).toFixed(1)}% • Δt: ${elapsed.toFixed(1)}d</span>
-            <span class="var-chip">Retenção Alvo: ${(settings.desiredRetention * 100).toFixed(0)}%</span>
-          `;
-        } else {
-          varsEl.innerHTML = `
-            <span class="var-chip">Algoritmo: ${settings.algorithm === "ANKI" ? "Anki" : "SM-2"}</span>
-            <span class="var-chip">Teto máx.: ${capTxt}</span>
-            <span class="var-chip">Estado: ${currentCard.state}</span>
-            <span class="var-chip">Intervalo (I): ${currentCard.interval || 0}d</span>
-            <span class="var-chip">EF: ${(currentCard.ef ?? 2.5).toFixed(2)} (${Math.round((currentCard.ef ?? 2.5) * 100)}%)</span>
-            <span class="var-chip">Reps: ${currentCard.reps || 0} | Erros: ${currentCard.lapses || 0}</span>
-          `;
-        }
-        document.getElementById("inspector-log").textContent = lastCalcLog;
-      }
-
-      const UNDO_FIELDS = ["state", "interval", "ef", "stability", "difficulty", "due", "reps", "lapses", "lastReview", "archived", "step", "relearn", "introAt"];
+      const UNDO_FIELDS = ["state", "interval", "ef", "due", "reps", "lapses", "lastReview", "archived", "step", "relearn", "introAt"];
       let undoStack = [];
       let undoBusy = false;
 
@@ -3126,7 +2909,7 @@
       function pushUndo() {
         const data = {};
         UNDO_FIELDS.forEach((k) => (data[k] = currentCard[k]));
-        undoStack.push({ card: currentCard, data, queue: studyQueue.slice(), wait: learningWait.slice(), shown: isAnswerShown, log: lastCalcLog });
+        undoStack.push({ card: currentCard, data, queue: studyQueue.slice(), wait: learningWait.slice(), shown: isAnswerShown });
         updateUndoButtons();
       }
 
@@ -3138,7 +2921,6 @@
         if (cards.includes(step.card)) await dbPut("cards", step.card);
         studyQueue = step.queue.filter((c) => cards.includes(c));
         learningWait = step.wait.filter((c) => cards.includes(c));
-        lastCalcLog = step.log;
         updateTopbarBadges();
         showNextStudyCard();
         if (step.shown) showAnswer();
@@ -3166,7 +2948,6 @@
         pushUndo();
         const wasNew = (currentCard.state || "new") === "new";
         const res = computeSchedule(currentCard, rating, true);
-        lastCalcLog = res.log;
 
         Object.assign(currentCard, {
           state: res.state,
@@ -3175,8 +2956,6 @@
           introAt: wasNew ? Date.now() : currentCard.introAt,
           step: res.step ?? 0,
           relearn: !!res.relearn,
-          stability: res.stability ?? currentCard.stability ?? 0,
-          difficulty: res.difficulty ?? currentCard.difficulty ?? 5.0,
           due: res.due,
           reps: (currentCard.reps || 0) + 1,
           lapses: rating === 1 ? (currentCard.lapses || 0) + 1 : (currentCard.lapses || 0),
@@ -3396,9 +3175,7 @@
               ? `<span class="badge badge-paused" title="${pausedMks.length ? "Pausado via marcador: " + escapeHtml(pausedMks.map((m) => m.name).join(", ")) : "Baralho pausado"}">⏸️ Paus.</span>`
               : stateMap[c.state || "new"];
 
-          const efOrS = settings.algorithm === "FSRS"
-            ? `${(c.stability || 0).toFixed(1)}d`
-            : `${Math.round((c.ef ?? 2.5) * 100)}%`;
+          const efOrS = `${Math.round((c.ef ?? 2.5) * 100)}%`;
 
           const { directIds, inheritedIds } = getCardEffectiveMarkers(c);
           let mkHtml = "";
@@ -3488,9 +3265,7 @@
         document.getElementById("bv-srs-meta").innerHTML = `
           <div>Estado: <strong>${card.state}</strong></div>
           <div>Intervalo: <strong>${card.interval || 0} dias</strong></div>
-          <div>EF (SM-2): <strong>${(card.ef ?? 2.5).toFixed(2)}</strong></div>
-          <div>Estab. (S): <strong>${(card.stability || 0).toFixed(1)}d</strong></div>
-          <div>Dific. (D): <strong>${(card.difficulty || 5.0).toFixed(1)}/10</strong></div>
+          <div>Facilidade (EF): <strong>${(card.ef ?? 2.5).toFixed(2)}</strong></div>
           <div>Reps / Erros: <strong>${card.reps || 0} / ${card.lapses || 0}</strong></div>
           <div style="grid-column:1 / -1">Próxima revisão: <strong>${dueTxt}</strong></div>
         `;
@@ -3502,7 +3277,6 @@
         renderPickerChips(document.getElementById("be-markers-picker"), beEditSelectedMarkers);
         document.getElementById("be-front").value = (card.src || card).front || "";
         document.getElementById("be-back").value = (card.src || card).back || "";
-        document.getElementById("be-clock").checked = !!card.clock;
       }
 
       function stepBrowserCard(delta) {
@@ -3660,13 +3434,11 @@
           }
 
           let state = "new", interval = 0, ef = 2.5;
-          let stability = 0, difficulty = 5.0, lastReview = null;
+          let lastReview = null;
           if (keepProgress && type === 2 && ivl > 0) {
             state = "review";
             interval = ivl;
             ef = factor ? Math.max(1.3, +(factor / 1000).toFixed(2)) : 2.5;
-            stability = ivl;
-            difficulty = clamp(1, 10, +(5 - (ef - 2.5) * 3).toFixed(2));
             lastReview = now - ivl * DAY_MS;
           }
 
@@ -3678,7 +3450,6 @@
             front: sanitizeHtml(replaceImgs(front)),
             back: sanitizeHtml(replaceImgs(back)),
             state, interval, ef,
-            stability, difficulty,
             reps: reps || 0,
             lapses: lapses || 0,
             due: now,
@@ -3737,13 +3508,11 @@
           cardModalSelectedMarkers = new Set(editCard.markerIds || []);
           document.getElementById("card-front-input").value = (editCard.src || editCard).front;
           document.getElementById("card-back-input").value = (editCard.src || editCard).back;
-          document.getElementById("card-clock-input").checked = !!editCard.clock;
         } else {
           document.getElementById("modal-card-title").textContent = "Novo Flashcard";
           document.getElementById("card-edit-id").value = "";
           if (preselectedDeckId) sel.value = preselectedDeckId;
           cardModalSelectedMarkers = new Set();
-          document.getElementById("card-clock-input").checked = false;
           document.getElementById("card-front-input").value = "";
           document.getElementById("card-back-input").value = "";
         }
@@ -4078,7 +3847,7 @@
           const now = Date.now();
           for (const c of cards) {
             if (targetIds.has(c.deckId)) {
-              Object.assign(c, { state: "new", interval: 0, ef: 2.5, stability: 0, difficulty: 5.0, reps: 0, lapses: 0, due: now, lastReview: null });
+              Object.assign(c, { state: "new", interval: 0, ef: 2.5, step: 0, relearn: false, introAt: null, reps: 0, lapses: 0, due: now, lastReview: null });
               await dbPut("cards", c);
               count++;
             }
@@ -4166,12 +3935,12 @@
           const src = /\{\{c\d+::/.test(rawFront) ? { front: rawFront, back: rawBack } : null;
           if (editId) {
             const c = cards.find((x) => x.id === editId);
-            if (c) { Object.assign(c, { deckId, front, back, markerIds, src, clock: document.getElementById("card-clock-input").checked }); await dbPut("cards", c); }
+            if (c) { Object.assign(c, { deckId, front, back, markerIds, src }); await dbPut("cards", c); }
             showToast("Cartão atualizado!");
           } else {
             const newCard = {
-              id: `card_${Date.now()}`, deckId, archived: false, markerIds, front, back, src, clock: document.getElementById("card-clock-input").checked,
-              state: "new", interval: 0, ef: 2.5, stability: 0, difficulty: 5.0,
+              id: `card_${Date.now()}`, deckId, archived: false, markerIds, front, back, src,
+              state: "new", interval: 0, ef: 2.5,
               reps: 0, lapses: 0, due: Date.now(), lastReview: null, createdAt: Date.now()
             };
             await dbPut("cards", newCard);
@@ -4201,10 +3970,6 @@
         });
         document.querySelectorAll(".rate-btn").forEach((btn) => {
           btn.addEventListener("click", () => rateCurrentCard(Number(btn.dataset.rate)));
-        });
-        document.getElementById("btn-toggle-inspector").addEventListener("click", () => {
-          const hidden = document.getElementById("inspector-body").classList.toggle("hidden");
-          document.getElementById("inspector-arrow").textContent = hidden ? "▸" : "▾";
         });
 
         // Card Browser Events
@@ -4300,7 +4065,7 @@
           for (const id of browser.checkedIds) {
             const c = cards.find((x) => x.id === id);
             if (c) {
-              Object.assign(c, { state: "new", interval: 0, ef: 2.5, stability: 0, difficulty: 5.0, reps: 0, lapses: 0, due: Date.now(), lastReview: null });
+              Object.assign(c, { state: "new", interval: 0, ef: 2.5, step: 0, relearn: false, introAt: null, reps: 0, lapses: 0, due: Date.now(), lastReview: null });
               await dbPut("cards", c);
             }
           }
@@ -4367,7 +4132,7 @@
           }
 
           const src = /\{\{c\d+::/.test(rawF) ? { front: rawF, back: rawB } : null;
-          Object.assign(c, { src, deckId: document.getElementById("be-deck").value, markerIds: Array.from(beEditSelectedMarkers), front, back, clock: document.getElementById("be-clock").checked });
+          Object.assign(c, { src, deckId: document.getElementById("be-deck").value, markerIds: Array.from(beEditSelectedMarkers), front, back });
           await dbPut("cards", c);
           browser.activeTab = "view";
           renderBrowserAll();
@@ -4399,7 +4164,7 @@
           if (!c) return;
           const ok = await showConfirm("Zerar Progresso", "Voltar este cartão para o estado Novo?");
           if (!ok) return;
-          Object.assign(c, { state: "new", interval: 0, ef: 2.5, stability: 0, difficulty: 5.0, reps: 0, lapses: 0, due: Date.now(), lastReview: null });
+          Object.assign(c, { state: "new", interval: 0, ef: 2.5, step: 0, relearn: false, introAt: null, reps: 0, lapses: 0, due: Date.now(), lastReview: null });
           await dbPut("cards", c);
           renderBrowserAll();
           showToast("Progresso SRS zerado!");
@@ -4461,14 +4226,10 @@
         }
 
         document.getElementById("btn-open-settings").addEventListener("click", () => {
-          document.getElementById("set-algorithm").value = settings.algorithm;
-          document.getElementById("set-retention").value = settings.desiredRetention;
           document.getElementById("set-max-interval").value = settings.maxIntervalDays ?? 90;
           document.getElementById("set-new-limit").value = settings.newCardsPerDay;
           document.getElementById("set-shuffle-queue").checked = settings.shuffleQueue !== false;
           syncMaxPresetPills(settings.maxIntervalDays ?? 90);
-          document.getElementById("set-fsrs-group").classList.toggle("hidden", settings.algorithm !== "FSRS");
-          document.getElementById("set-anki-group").classList.toggle("hidden", settings.algorithm !== "ANKI");
           document.getElementById("set-anki-steps").value = settings.ankiSteps || "5 10";
           document.getElementById("set-anki-relearn").value = settings.ankiRelearn || "10";
           document.getElementById("modal-settings").classList.remove("hidden");
@@ -4476,10 +4237,6 @@
         document.getElementById("topbar-algo-badge").addEventListener("click", (e) => {
           e.stopPropagation();
           document.getElementById("btn-open-settings").click();
-        });
-        document.getElementById("set-algorithm").addEventListener("change", (e) => {
-          document.getElementById("set-fsrs-group").classList.toggle("hidden", e.target.value !== "FSRS");
-          document.getElementById("set-anki-group").classList.toggle("hidden", e.target.value !== "ANKI");
         });
         document.getElementById("set-max-interval").addEventListener("input", (e) => syncMaxPresetPills(e.target.value));
         document.getElementById("set-max-presets").addEventListener("click", (e) => {
@@ -4492,8 +4249,6 @@
         document.getElementById("btn-save-settings").addEventListener("click", async () => {
           const rawMax = parseInt(document.getElementById("set-max-interval").value, 10);
           const maxIntervalDays = isNaN(rawMax) ? 90 : (rawMax > 0 && rawMax < 7 ? 7 : Math.max(0, rawMax));
-          settings.algorithm = document.getElementById("set-algorithm").value;
-          settings.desiredRetention = parseFloat(document.getElementById("set-retention").value) || 0.90;
           settings.maxIntervalDays = maxIntervalDays;
           settings.ankiSteps = parseSteps(document.getElementById("set-anki-steps").value, [5, 10], 5).join(" ");
           settings.ankiRelearn = parseSteps(document.getElementById("set-anki-relearn").value, [10]).join(" ");
@@ -4521,11 +4276,10 @@
         document.getElementById("btn-export-anki").addEventListener("click", exportToAnki);
         document.getElementById("btn-study-clock").addEventListener("click", async (e) => {
           e.currentTarget.blur();
-          if (!currentCard) return;
-          currentCard.clock = !currentCard.clock;
-          await dbPut("cards", currentCard);
+          settings.clockMode = !settings.clockMode;
+          await dbPut("settings", settings);
           startClock();
-          showToast(currentCard.clock ? "Relógio adicionado a este card." : "Relógio removido deste card.");
+          showToast(settings.clockMode ? "Relógio ligado: vale para os próximos cards." : "Relógio desligado.");
         });
         ["btn-undo", "btn-undo-focus"].forEach((id) => document.getElementById(id).addEventListener("click", (e) => { e.currentTarget.blur(); undoLast(); }));
         ["btn-focus", "btn-exit-focus"].forEach((id) => document.getElementById(id).addEventListener("click", (e) => {
@@ -4816,6 +4570,6 @@
   document.head.append(gis);
 })();
 </script>
-<div style="position:fixed;right:8px;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:10000;font-size:10px;opacity:.4;color:var(--text);pointer-events:none">v1.9</div>
+<div style="position:fixed;right:8px;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:10000;font-size:10px;opacity:.4;color:var(--text);pointer-events:none">v2.0</div>
 </body>
 </html>
